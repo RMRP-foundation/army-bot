@@ -71,6 +71,18 @@ def pk_name(model: type) -> str:
     return "id"
 
 
+def _mongo_field(model: type, field_name: str) -> str:
+    if field_name == "id" and model is not Division:
+        return "_id"
+    return field_name
+
+
+def _schema_field(model: type, field_name: str) -> str:
+    if field_name == "_id" and model is not Division:
+        return "id"
+    return field_name
+
+
 def _get_model_fields(model: type) -> dict:
     if hasattr(model, "model_fields"):
         return model.model_fields
@@ -88,7 +100,7 @@ def parse_value(model: type, field_name: str, raw: str) -> Any:
     if s.lower() in ("null", "none") or s == "":
         return None
 
-    field_info = _get_model_fields(model).get(field_name)
+    field_info = _get_model_fields(model).get(_schema_field(model, field_name))
     annotation = getattr(field_info, "annotation", getattr(field_info, "outer_type_", str))
 
     # Списки и словари / Pydantic JSON
@@ -158,8 +170,8 @@ def render_record(model: type, record: Any, limit: int = 3000, value_limit: int 
 
 async def find_records(model: type, field: str, raw: str, limit: int = 10) -> list:
     val = parse_value(model, field, raw)
-    query = {field: val}
-    res = await model.find(query).limit(limit).to_list()
+    mongo_field = _mongo_field(model, field)
+    res = await model.find({mongo_field: val}).limit(limit).to_list()
     if not res and field == "division_id":
         res = await model.find({"id": val}).limit(limit).to_list()
     return res
@@ -168,7 +180,8 @@ async def find_records(model: type, field: str, raw: str, limit: int = 10) -> li
 async def reload(model: type, record: Any):
     pk = pk_name(model)
     val = getattr(record, pk, None)
-    res = await model.find_one({pk: val})
+    mongo_pk = _mongo_field(model, pk)
+    res = await model.find_one({mongo_pk: val})
     if not res and pk == "division_id":
         res = await model.find_one({"id": val})
     return res
@@ -180,9 +193,10 @@ async def update_fields(model: type, record: Any, changes: dict[str, str]):
         raise ValueError("Запись уже удалена")
 
     pk = pk_name(model)
+    mongo_pk = _mongo_field(model, pk)
     diff = []
     for f, raw in changes.items():
-        if f == pk:
+        if f == pk or _mongo_field(model, f) == mongo_pk:
             raise ValueError("Первичный ключ менять нельзя")
         if f not in fields(model):
             raise ValueError(f"Поле '{f}' отсутствует в модели")
@@ -228,8 +242,8 @@ async def dossier_sections(discord_id: int, per_model: int = 2) -> list[DossierS
         if not total:
             continue
 
-        pk = pk_name(model)
-        rows = await model.find(query).sort(f"-{pk}").limit(per_model).to_list()
+        mongo_pk = _mongo_field(model, pk_name(model))
+        rows = await model.find(query).sort(f"-{mongo_pk}").limit(per_model).to_list()
         sections.append(DossierSection(name, model, total, rows))
     return sections
 
@@ -245,7 +259,8 @@ async def load_row(model: type, pk_value: Any):
     pk = pk_name(model)
     if isinstance(pk_value, str) and pk_value.isdigit() and pk != "name":
         pk_value = int(pk_value)
-    res = await model.find_one({pk: pk_value})
+    mongo_pk = _mongo_field(model, pk)
+    res = await model.find_one({mongo_pk: pk_value})
     if not res and pk == "division_id":
         res = await model.find_one({"id": pk_value})
     return res
