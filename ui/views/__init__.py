@@ -30,6 +30,7 @@ from .transfers import (
     TransferApplyButton,
     CancelTransferButton,
 )
+from .callsign import CallsignApplyView, CallsignManagementButton
 
 
 def load_persistent_views(bot):
@@ -45,6 +46,7 @@ def load_persistent_views(bot):
     bot.add_view(ICLeaveApplyView())
     bot.add_view(OOCLeaveApplyView())
     bot.add_view(PromotionApplyView())
+    bot.add_view(CallsignApplyView())
 
 
 def load_buttons(bot):
@@ -67,6 +69,7 @@ def load_buttons(bot):
         LeaveManagementButton,
         PromotionManagementButton,
         PromoteButton,
+        CallsignManagementButton,
         LegacyApproveReinstatementButton,  # Временная
         LegacyRejectReinstatementButton,  # Временная
     )

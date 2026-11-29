@@ -100,6 +100,10 @@ def _transfer(division) -> Build:
         return TransferApplyView(division), None
     return build
 
+def _callsign():
+    from ui.views.callsign import CallsignApplyView
+    return CallsignApplyView(), None
+
 
 _STATIC: dict[str, tuple[str, Build]] = {
     "dismissal": ("Увольнения", _dismissal),
@@ -113,6 +117,7 @@ _STATIC: dict[str, tuple[str, Build]] = {
     "reinstatement": ("Восстановление", _reinstatement),
     "ic_leave": ("IC отпуск", _ic_leave),
     "ooc_leave": ("OOC отпуск", _ooc_leave),
+    "callsign": ("Позывные · ССО", _callsign),
 }
 
 

@@ -370,6 +370,20 @@ class PromotionRequest(Document):
         indexes = [IndexModel([("user_id", 1), ("status", 1)])]
 
 
+class CallsignRequest(Document):
+    id: int
+    user_id: int
+    full_name: str
+    callsign: str
+    status: str = RequestStatus.PENDING
+    reviewer_id: int | None = None
+    created_at: datetime.datetime = Field(default_factory=discord.utils.utcnow)
+    reviewed_at: datetime.datetime | None = None
+
+    class Settings:
+        name = "callsign_requests"
+
+
 class Setting(Document):
     key: Indexed(str, unique=True)
     value: str
