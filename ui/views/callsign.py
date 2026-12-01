@@ -28,8 +28,17 @@ class CallsignApplyView(discord.ui.LayoutView):
         )
         btn.callback = self.on_apply
 
+        badge_btn = discord.ui.Button(
+            label="Жетон",
+            emoji="🪪",
+            style=discord.ButtonStyle.secondary,
+            custom_id="callsign_badge_btn",
+        )
+        badge_btn.callback = self.on_badge
+
         row = discord.ui.ActionRow()
         row.add_item(btn)
+        row.add_item(badge_btn)
         container.add_item(row)
         self.add_item(container)
 
@@ -38,6 +47,14 @@ class CallsignApplyView(discord.ui.LayoutView):
             user_db = await AuthorizationService.require_active_soldier(interaction)
             await CallsignService.validate_can_apply(user_db)
             await interaction.response.send_modal(CallsignModal(user_db))
+        except ServiceError as error:
+            await safe_respond(interaction, error.message)
+
+    async def on_badge(self, interaction: discord.Interaction):
+        try:
+            user_db = await AuthorizationService.require_active_soldier(interaction)
+            badge = await CallsignService.get_badge_text(user_db, interaction.channel_id)
+            await safe_respond(interaction, f"```\n{badge}\n```")
         except ServiceError as error:
             await safe_respond(interaction, error.message)
 
