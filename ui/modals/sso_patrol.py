@@ -3,7 +3,7 @@ import discord
 from core.exceptions import ServiceError
 from database.models import User
 from services.authorization import AuthorizationService
-from services.patrol import SSOPatrolService
+from services.sso_patrol import SSOPatrolService
 from ui.modals.labels import patrol_reminder, build_sso_quiz
 from utils.helpers import safe_respond
 from utils.sso_questions import get_random_quiz
@@ -32,7 +32,7 @@ class SSOPatrolModal(discord.ui.Modal, title="Заявление на совме
             return False
 
     async def on_submit(self, interaction: discord.Interaction):
-        from ui.views.patrol import SSOPatrolManagementView
+        from ui.views.sso_patrol import SSOPatrolManagementView
 
         try:
             await safe_respond(interaction, "⏳ Проверяем ответы...", ephemeral=True)

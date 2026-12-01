@@ -4,9 +4,9 @@ import discord
 
 from core.exceptions import ServiceError
 from services.authorization import AuthorizationService
-from services.patrol import SSOPatrolService
+from services.sso_patrol import SSOPatrolService
 from texts import patrol_rules, patrol_title
-from ui.modals.patrol import SSOPatrolModal
+from ui.modals.sso_patrol import SSOPatrolModal
 from utils.helpers import safe_respond, safe_edit_message, build_mentions, random_loading_message
 
 
