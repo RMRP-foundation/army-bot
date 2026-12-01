@@ -54,13 +54,13 @@ def is_general(user: User) -> bool:
 
 def has_penalty_roles(member: discord.Member) -> bool:
     """Проверяет наличие ролей предупреждений/выговоров (PENALTY_ROLES)."""
-    if not member:
+    if not isinstance(member, discord.Member):
         return False
     return any(r.id in config.PENALTY_ROLES for r in member.roles)
 
 def is_under_investigation(member: discord.Member) -> bool:
     """Проверяет роль 'Ведется расследование'."""
-    if not member:
+    if not isinstance(member, discord.Member):
         return False
     return any(r.id == config.INVESTIGATION_ROLE for r in member.roles)
 
