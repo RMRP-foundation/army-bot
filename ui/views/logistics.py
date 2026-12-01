@@ -2,7 +2,7 @@ import discord
 from discord.ui import Separator
 
 from core.exceptions import ServiceError
-from database.models import LogisticsType, User
+from database.models import LogisticsType, User, LogisticsRequest
 from services.logistics import LogisticsService
 from texts import logistics_description
 from ui.modals.logistics import LogisticsModal
@@ -38,7 +38,19 @@ class LogisticsApplyView(discord.ui.LayoutView):
         async def callback(interaction: discord.Interaction):
             user_db = await User.get_by_discord_id(interaction.user.id)
             default_nick = user_db.full_name if user_db and user_db.full_name else ""
-            await interaction.response.send_modal(LogisticsModal(supply_type, default_nickname=default_nick))
+
+            last_request = (
+                await LogisticsRequest.find(LogisticsRequest.user_id == interaction.user.id)
+                .sort("-id")
+                .first_or_none()
+            )
+            default_faction = last_request.faction if last_request else ""
+
+            await interaction.response.send_modal(LogisticsModal(
+                supply_type,
+                default_nickname=default_nick,
+                default_faction=default_faction)
+            )
 
         return callback
 

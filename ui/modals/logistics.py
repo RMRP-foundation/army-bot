@@ -9,7 +9,7 @@ from utils.user_data import clean_name
 
 
 class LogisticsModal(discord.ui.Modal):
-    def __init__(self, supply_type: LogisticsType, default_nickname: str = ""):
+    def __init__(self, supply_type: LogisticsType, default_nickname: str = "", default_faction: str = ""):
         super().__init__(title=f"Запрос: {supply_type.value}")
         self.supply_type = supply_type
 
@@ -21,6 +21,7 @@ class LogisticsModal(discord.ui.Modal):
             label="Ваша организация",
             placeholder="Например: ФСВНГ",
             max_length=20,
+            default=default_faction[:20] if default_faction else None,
         )
         self.add_item(self.nickname)
         self.add_item(self.faction)
