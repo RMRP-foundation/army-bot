@@ -4,9 +4,9 @@ import discord
 
 from core.exceptions import ServiceError
 from services.authorization import AuthorizationService
-from services.sso_patrol import SSOPatrolService
+from services.patrol import SSOPatrolService
 from texts import patrol_rules, patrol_title
-from ui.modals.sso_patrol import SSOPatrolModal
+from ui.modals.patrol import SSOPatrolModal
 from utils.helpers import safe_respond, safe_edit_message, build_mentions, random_loading_message
 
 
@@ -70,7 +70,7 @@ class SSOPatrolManagementButton(
             officer = await AuthorizationService.require_active_soldier(interaction)
             await safe_respond(interaction, random_loading_message(), ephemeral=True)
 
-            result = await SSOPatrolService.process_sso_patrol(
+            result = await SSOPatrolService.process_patrol(
                 interaction=interaction, request_id=self.request_id, action=self.action, officer=officer,
             )
             await safe_edit_message(

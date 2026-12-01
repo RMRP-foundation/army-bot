@@ -20,11 +20,11 @@ from database.models import (
     PromotionRequest,
     ReinstatementRequest,
     RoleRequest,
-    SSOPatrolRequest,
+    PatrolRequest,
     SupplyRequest,
     TimeoffRequest,
     TransferRequest,
-    User,
+    User, CallsignRequest,
 )
 
 ALL_MODELS: list[type] = [
@@ -36,10 +36,11 @@ ALL_MODELS: list[type] = [
     SupplyRequest,
     DismissalRequest,
     TransferRequest,
-    SSOPatrolRequest,
+    PatrolRequest,
     MaterialsReport,
     LogisticsRequest,
     LeaveRequest,
+    CallsignRequest,
     PromotionRequest,
     BottomMessage,
     Counter,

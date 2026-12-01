@@ -15,11 +15,12 @@ from database.models import (
     TransferRequest,
     User,
     TimeoffRequest,
-    SSOPatrolRequest,
+    PatrolRequest,
     MaterialsReport,
     LogisticsRequest,
     LeaveRequest,
     PromotionRequest,
+    CallsignRequest,
     Setting,
 )
 
@@ -35,11 +36,12 @@ MODELS = [
     TransferRequest,
     Counter,
     TimeoffRequest,
-    SSOPatrolRequest,
+    PatrolRequest,
     MaterialsReport,
     LogisticsRequest,
     LeaveRequest,
     PromotionRequest,
+    CallsignRequest,
     Setting,
 ]
 

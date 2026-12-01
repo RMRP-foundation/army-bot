@@ -53,7 +53,7 @@ class CallsignApplyView(discord.ui.LayoutView):
     async def on_badge(self, interaction: discord.Interaction):
         try:
             user_db = await AuthorizationService.require_active_soldier(interaction)
-            badge = await CallsignService.get_badge_text(user_db, interaction.channel_id)
+            badge = await CallsignService.get_badge_text(user_db)
             await safe_respond(interaction, f"```\n{badge}\n```")
         except ServiceError as error:
             await safe_respond(interaction, error.message)

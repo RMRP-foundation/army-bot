@@ -11,7 +11,7 @@ from services.member import MemberService
 from services.notifications import notify_leave_expired
 from ui.embeds.leave import leave_embed
 from utils.helpers import safe_edit_message, build_mentions
-from utils.mongo_atomic import atomic_status_transition
+from utils.atomic import atomic_status_transition
 
 logger = logging.getLogger(__name__)
 

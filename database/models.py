@@ -276,7 +276,7 @@ class TransferRequest(Document):
     class Settings:
         name = "transfer_requests"
 
-class SSOPatrolRequest(Document):
+class PatrolRequest(Document):
     id: int
     user_id: int
     full_name: str

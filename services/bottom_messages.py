@@ -55,7 +55,7 @@ def _storage_audit():
 
 
 def _sso_patrol():
-    from ui.views.sso_patrol import SSOPatrolApplyView
+    from ui.views.patrol import SSOPatrolApplyView
     return SSOPatrolApplyView(), None
 
 

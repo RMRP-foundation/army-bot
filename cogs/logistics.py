@@ -11,7 +11,7 @@ from database.models import LogisticsRequest
 from database.status import RequestStatus
 from ui.embeds.logistics import logistics_embed
 from utils.helpers import safe_edit_message
-from utils.mongo_atomic import atomic_status_transition
+from utils.atomic import atomic_status_transition
 
 logger = logging.getLogger(__name__)
 

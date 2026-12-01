@@ -19,7 +19,7 @@ from .reinstatement import (
     ReinstatementRankSelect,
 )
 from .role_getting import RoleApplyView, RoleManagementButton
-from .sso_patrol import SSOPatrolApplyView, SSOPatrolManagementButton
+from .patrol import SSOPatrolApplyView, SSOPatrolManagementButton
 from .supplies import SupplyCreateView, SupplyManageButton
 from .supplies_audit import SupplyAuditView
 from .timeoff import TimeoffApplyView, TimeoffCancelButton, TimeoffManagementButton

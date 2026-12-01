@@ -11,7 +11,7 @@ from database.models import LogisticsRequest, LogisticsType, User
 from database.status import RequestStatus
 from ui.embeds.logistics import logistics_embed
 from utils.helpers import safe_publish_request, build_mentions
-from utils.mongo_atomic import atomic_status_transition
+from utils.atomic import atomic_status_transition
 from utils.permissions import is_high_command
 from utils.user_data import set_name_if_changed
 

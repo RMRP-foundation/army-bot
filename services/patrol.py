@@ -9,11 +9,11 @@ from core.constants import RankIndex
 from core.exceptions import ServiceError
 from database import divisions
 from database.counters import get_next_id
-from database.models import SSOPatrolRequest, User
+from database.models import PatrolRequest, User
 from database.status import RequestStatus
-from ui.embeds.sso_patrol import sso_patrol_embed
-from utils.helpers import safe_publish_request, build_mentions
-from utils.mongo_atomic import atomic_status_transition
+from ui.embeds.patrol import sso_patrol_embed
+from utils.helpers import safe_publish_request, build_mentions, require_no_active_request, require_request
+from utils.atomic import atomic_status_transition, atomic_transition
 from utils.permissions import is_high_command
 
 logger = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ STATUS_TEXT = {"approve": (RequestStatus.APPROVED, "Одобрил", "👍"), "r
 @dataclass(frozen=True)
 class SSOPatrolActionResult:
     """Результат process_sso_patrol: данные для отрисовки, без discord-вызовов внутри сервиса."""
-    request: SSOPatrolRequest
+    request: PatrolRequest
     embed: discord.Embed
     view: discord.ui.View
     message: str
@@ -56,17 +56,16 @@ class SSOPatrolService:
                 f"**{constants.RANKS[min_rank]}** и выше."
             )
 
-        existing = await SSOPatrolRequest.find_one(
-            SSOPatrolRequest.user_id == user_db.discord_id, SSOPatrolRequest.status == RequestStatus.PENDING,
+        await require_no_active_request(
+            PatrolRequest, user_db.discord_id,
+            error_message="### У вас уже есть активная заявка на рассмотрении.",
         )
-        if existing:
-            raise ServiceError(f"### У вас уже есть активная заявка #{existing.id} на рассмотрении.")
 
         last_fail = (
-            await SSOPatrolRequest.find(
-                SSOPatrolRequest.user_id == user_db.discord_id,
-                SSOPatrolRequest.status == RequestStatus.REJECTED,
-                SSOPatrolRequest.reason == "Провал теста",
+            await PatrolRequest.find(
+                PatrolRequest.user_id == user_db.discord_id,
+                PatrolRequest.status == RequestStatus.REJECTED,
+                PatrolRequest.reason == "Провал теста",
             ).sort("-date").first_or_none()
         )
         if last_fail:
@@ -89,16 +88,16 @@ class SSOPatrolService:
             raise ServiceError("### ❌ Ошибка доступа\nРассматривать заявления могут только сотрудники ССО или Высшее командование.")
 
     @staticmethod
-    async def create_request(user_id: int, full_name: str, reason: str, status: str = RequestStatus.PENDING) -> SSOPatrolRequest:
+    async def create_request(user_id: int, full_name: str, reason: str, status: str = RequestStatus.PENDING) -> PatrolRequest:
         """Создаёт и сохраняет запрос на патруль ССО в базе данных."""
         new_id = await get_next_id("sso_patrol_requests")
-        request = SSOPatrolRequest(id=new_id, user_id=user_id, full_name=full_name, reason=reason, status=status)
+        request = PatrolRequest(id=new_id, user_id=user_id, full_name=full_name, reason=reason, status=status)
         await request.create()
         return request
 
     @staticmethod
     async def publish_request(
-        interaction: discord.Interaction, request: SSOPatrolRequest, user_db: User,
+        interaction: discord.Interaction, request: PatrolRequest, user_db: User,
         view: discord.ui.View | None = None, failed_question: str | None = None,
     ) -> None:
         """Публикует заявление на патруль (или отчёт о провале теста) в служебный канал."""
@@ -135,27 +134,26 @@ class SSOPatrolService:
         return True
 
     @classmethod
-    async def process_sso_patrol(cls, interaction: discord.Interaction, request_id: int, action: str, officer: User) -> SSOPatrolActionResult:
+    async def process_patrol(cls, interaction: discord.Interaction, request_id: int, action: str, officer: User) -> SSOPatrolActionResult:
         """Обрабатывает заявку на патруль ССО (approve/reject) атомарным переходом статуса.
 
         Raises:
             ServiceError: Если заявление не найдено/уже обработано, либо нарушены права доступа.
         """
-        req = await SSOPatrolRequest.find_one(SSOPatrolRequest.id == request_id)
-        if not req or req.status != RequestStatus.PENDING:
-            raise ServiceError(f"### ❌ Заявление #{request_id} не найдено или уже обработано.")
+        req = await require_request(
+            PatrolRequest, request_id,
+            error_message=f"### ❌ Заявление #{request_id} не найдено или уже обработано.",
+        )
 
         cls._validate_reviewer_permissions(officer, req.user_id)
 
         target_status, status_text, emoji = STATUS_TEXT[action]
-        updated_dict = await atomic_status_transition(
-            SSOPatrolRequest.get_pymongo_collection(), request_id, RequestStatus.PENDING, target_status,
+        request = await atomic_transition(
+            PatrolRequest, request_id, RequestStatus.PENDING, target_status,
             extra_fields={"reviewer_id": interaction.user.id},
+            error_message=f"### ❌ Заявление #{request_id} уже обработано.",
         )
-        if not updated_dict:
-            raise ServiceError(f"### ❌ Заявление #{request_id} уже обработано.")
 
-        request = SSOPatrolRequest(**updated_dict)
         target_user_db = await User.get_by_discord_id(request.user_id) or User(discord_id=request.user_id, pre_inited=True)
 
         from ui.views.indicators import indicator_view

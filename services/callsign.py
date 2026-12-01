@@ -5,8 +5,6 @@ from typing import Callable
 
 import discord
 
-from core import config
-from core.constants import DivisionId
 from core.exceptions import ServiceError
 from database import divisions
 from database.counters import get_next_id
