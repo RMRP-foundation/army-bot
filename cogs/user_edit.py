@@ -296,7 +296,13 @@ class UserEdit(commands.Cog):
         return row
 
     def _build_position_block(self, user: discord.Member, user_info: User) -> tuple[discord.ui.Section, discord.ui.ActionRow | None]:
+        div_obj = divisions.get_division(user_info.division) if user_info.division else None
+
         async def manual_position_callback(interaction: discord.Interaction):
+            editor = await self._check_permissions(interaction, user_info)
+            if not editor:
+                return
+
             change_modal = discord.ui.Modal(title="Изменение должности")
             position_input = discord.ui.TextInput(
                 label="Должность", placeholder="Введите новую должность", style=discord.TextStyle.short,
@@ -305,10 +311,43 @@ class UserEdit(commands.Cog):
             change_modal.add_item(position_input)
 
             async def modal_callback(modal_interaction: discord.Interaction):
+                modal_editor = await self._check_permissions(modal_interaction, user_info)
+                if not modal_editor:
+                    return
+
+                new_position_name = position_input.value.strip()
+
+                # Если боец состоит в подразделении с реестром должностей, проверяем права на назначение
+                if div_obj and div_obj.positions:
+                    target_pos_obj = div_obj.get_position_by_name(new_position_name)
+                    if not target_pos_obj:
+                        await safe_respond(
+                            modal_interaction,
+                            "❌ В данном подразделении действуют фиксированные должности. "
+                            "Выберите должность из выпадающего списка."
+                        )
+                        return
+
+                    editor_pos_obj = None
+                    if modal_editor.division and modal_editor.position:
+                        editor_div_obj = divisions.get_division(modal_editor.division)
+                        if editor_div_obj:
+                            editor_pos_obj = editor_div_obj.get_position_by_name(modal_editor.position)
+
+                    if not can_assign_position(
+                        editor_discord_id=modal_editor.discord_id,
+                        editor_division_id=modal_editor.division,
+                        editor_privilege=editor_pos_obj.privilege if editor_pos_obj else None,
+                        target_division_id=div_obj.division_id,
+                        target_privilege=target_pos_obj.privilege,
+                    ):
+                        await safe_respond(modal_interaction, "❌ Недостаточно привилегий для данного назначения.")
+                        return
+
                 await safe_respond(modal_interaction, random_loading_message())
 
                 old_position = user_info.position
-                user_info.position = position_input.value.strip()
+                user_info.position = new_position_name
                 await self._finalize_change(
                     modal_interaction, user, user_info, reason=f"Смена должности {modal_interaction.user.display_name}",
                     audit_action=AuditAction.POSITION_CHANGED if old_position != user_info.position else None,
@@ -324,7 +363,6 @@ class UserEdit(commands.Cog):
         section = discord.ui.Section(accessory=change_position)
         section.add_item(discord.ui.TextDisplay("### Должность"))
 
-        div_obj = divisions.get_division(user_info.division) if user_info.division else None
         if not (div_obj and div_obj.positions):
             section.add_item(discord.ui.TextDisplay(f"_{user_info.position or 'Не установлена'}_"))
             return section, None
@@ -355,8 +393,7 @@ class UserEdit(commands.Cog):
             if editor.division and editor.position:
                 editor_div_obj = divisions.get_division(editor.division)
                 if editor_div_obj:
-                    editor_pos_obj = next((p for p in (editor_div_obj.positions or []) if p.name == editor.position),
-                                          None)
+                    editor_pos_obj = editor_div_obj.get_position_by_name(editor.position)
 
             if not can_assign_position(
                     editor_discord_id=editor.discord_id,
