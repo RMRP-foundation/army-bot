@@ -80,7 +80,7 @@ def to_position(
         if division.positions:
             for pos in division.positions:
                 all_position_role_ids.add(pos.role_id)
-                if division.division_id == division_id and pos.name == position_name:
+                if division.division_id == division_id and position_name is not None and pos.name.strip() == position_name.strip():
                     target_role_id = pos.role_id
 
     target_ids = {target_role_id} if target_role_id else set()

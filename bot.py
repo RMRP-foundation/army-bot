@@ -51,6 +51,9 @@ class Bot(commands.Bot):
         await establish_db_connection()
         await divisions.load()
 
+        from services import supply_norms
+        await supply_norms.load()
+
         from core import config
         from database.models import Setting
         if setting := await Setting.find_one(Setting.key == "supply_info_link"):

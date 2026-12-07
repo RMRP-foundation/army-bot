@@ -52,6 +52,13 @@ def is_general(user: User) -> bool:
     return check_rank_silent(user, constants.RankIndex.MAJOR_GENERAL)
 
 
+async def can_manage_supply_norms(discord_id: int) -> bool:
+    """Настройка норм склада: сервисные аккаунты и Полковник+."""
+    if is_service_account(discord_id):
+        return True
+    return is_high_command(await User.get_active_soldier(discord_id))
+
+
 def has_penalty_roles(member: discord.Member) -> bool:
     """Проверяет наличие ролей предупреждений/выговоров (PENALTY_ROLES)."""
     if not isinstance(member, discord.Member):
